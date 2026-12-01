@@ -1,4 +1,4 @@
-# Classical Ciphers Toolkit
+# Classical Ciphers Toolkit v 2.0
 
 An interactive, keyboard-driven introduction to classical cryptography for IT students. Explore 11 historical ciphers, encrypt and decrypt messages, investigate weaknesses, and generate integrity hashes using a prewritten Python program. **No Python programming is required to complete the lab.**
 
