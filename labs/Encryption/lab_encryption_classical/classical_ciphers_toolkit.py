@@ -312,12 +312,39 @@ def playfair_decrypt(text, key):
 
 
 def mod_inverse_matrix(matrix, mod=26):
-    a, b = map(int, matrix[0]); c, d = map(int, matrix[1])
-    try:
-        inv = mod_inverse(a*d-b*c, mod)
-    except ValueError:
-        raise ValueError('Matrix cannot be reversed modulo 26. Try entries 3, 3, 2, 5.') from None
-    return [[d*inv % mod, -b*inv % mod], [-c*inv % mod, a*inv % mod]]
+    """Validate and calculate the modular inverse of a 2x2 matrix."""
+
+    from math import gcd
+
+    a, b = map(int, matrix[0])
+    c, d = map(int, matrix[1])
+
+    determinant = a * d - b * c
+    common_factor = gcd(determinant, mod)
+
+    if common_factor != 1:
+        raise ValueError(
+            f"\nThe selected matrix is not a valid Hill Cipher key.\n"
+            f"\nYour matrix:\n"
+            f"| {a}  {b} |\n"
+            f"| {c}  {d} |\n"
+            f"\nDeterminant: {determinant}\n"
+            f"Common factor with {mod}: {common_factor}\n"
+            f"\nThe determinant must share no common factor "
+            f"with {mod} other than 1.\n"
+            f"Otherwise, the original message cannot always "
+            f"be recovered uniquely.\n"
+            f"\nTry the recommended matrix:\n"
+            f"| 3  3 |\n"
+            f"| 2  5 |\n"
+        )
+
+    inv = mod_inverse(determinant, mod)
+
+    return [
+        [d * inv % mod, -b * inv % mod],
+        [-c * inv % mod, a * inv % mod]
+    ]
 
 
 def _hill_transform(text, matrix):
@@ -403,15 +430,73 @@ def read_key(example='KEY'):
 
 
 def read_matrix():
+    """Guide students through selecting a valid Hill Cipher key."""
+
     while True:
-        print('Enter four matrix values in this order. Example: 3, 3, 2, 5.')
-        vals = [read_int(f'{label} (0-25)', 0, 25) for label in ('a11','a12','a21','a22')]
-        matrix = [vals[:2], vals[2:]]
+
+        print("\n--- Hill Cipher Key Setup ---")
+
+        print("The Hill Cipher uses a 2x2 matrix as its key.")
+        print("The same matrix must be used for encryption")
+        print("and decryption.")
+
+        print("\nRecommended matrix for beginners:")
+        print("| 3  3 |")
+        print("| 2  5 |")
+
+        print("\n1 - Use the recommended matrix")
+        print("2 - Enter your own matrix")
+        print("X - Cancel and return to the cipher menu")
+
+        choice = ask("Choose an option").strip().upper()
+
+        if choice == "X":
+            raise CancelOperation()
+
+        elif choice == "1":
+            matrix = [[3, 3], [2, 5]]
+
+        elif choice == "2":
+
+            print("\nMatrix positions:")
+            print("| a11  a12 |")
+            print("| a21  a22 |")
+
+            print("\nEnter ONE whole number at a time.")
+            print("Press Enter after each number.")
+            print("Each number must be between 0 and 25.")
+            print("Do not enter comma-separated values.")
+
+            a11 = read_int("a11 - Top left (0-25)", 0, 25)
+            a12 = read_int("a12 - Top right (0-25)", 0, 25)
+            a21 = read_int("a21 - Bottom left (0-25)", 0, 25)
+            a22 = read_int("a22 - Bottom right (0-25)", 0, 25)
+
+            matrix = [
+                [a11, a12],
+                [a21, a22]
+            ]
+
+        else:
+            print("Invalid option. Choose 1, 2, or X.")
+            continue
+
         try:
             mod_inverse_matrix(matrix)
+
+            print("\nSelected matrix:")
+            print(f"| {matrix[0][0]}  {matrix[0][1]} |")
+            print(f"| {matrix[1][0]}  {matrix[1][1]} |")
+
+            print("\nMatrix validation: PASSED")
+            print("This matrix supports encryption and decryption.")
+            print("Remember to record this key for your lab report.")
+
             return matrix
+
         except ValueError as error:
             print(error)
+            print("Please select another matrix.")
 
 
 # name, brief operation, key type, encryption function, decryption function
